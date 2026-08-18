@@ -110,6 +110,10 @@ final class environmentlib_test extends \advanced_testcase {
                 // If we're on a 32-bit system, skip 64-bit check. 32-bit PHP has PHP_INT_SIZE set to 4.
                 $this->markTestSkipped('64-bit check is not necessary for unit testing.');
             }
+            if ($result->info === 'Aurora compatibility') {
+                // This check always reports false to prompt a manual compatibility review, it is not a real failure.
+                $this->markTestSkipped('Aurora compatibility check is informational only and not necessary for unit testing.');
+            }
         }
 
         $info = "{$result->part}:{$result->info}";
