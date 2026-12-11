@@ -71,9 +71,23 @@ class message_airnotifier_manager {
     }
 
     /**
+     * Convert the value of the mobile app name setting into a list of app ids.
+     *
+     * The setting accepts one app unique identifier or several of them separated by commas.
+     * Values are trimmed and empty values are removed.
+     *
+     * @param string|null $appnames the setting value, for example "com.moodle.moodlemobile, com.example.app".
+     * @return string[] the list of app ids, empty if there is none.
+     */
+    public function get_mobile_app_ids(?string $appnames): array {
+        $appids = array_map('trim', explode(',', (string) $appnames));
+        return array_values(array_unique(array_filter($appids, 'strlen')));
+    }
+
+    /**
      * Return the user devices for a specific app.
      *
-     * @param string $appname the app name .
+     * @param string $appname the app name, or several app names separated by commas.
      * @param int $userid if empty take the current user.
      * @return array all the devices
      */
@@ -86,11 +100,19 @@ class message_airnotifier_manager {
 
         $devices = array();
 
-        $params = array('appid' => $appname, 'userid' => $userid);
+        $appids = $this->get_mobile_app_ids($appname);
+        if (empty($appids)) {
+            return $devices;
+        }
 
         // First, we look all the devices registered for this user in the Moodle core.
         // We are going to allow only ios devices (since these are the ones that supports PUSH notifications).
-        $userdevices = $DB->get_records('user_devices', $params);
+        [$insql, $inparams] = $DB->get_in_or_equal($appids, SQL_PARAMS_NAMED, 'appid');
+        $userdevices = $DB->get_records_select(
+            'user_devices',
+            "userid = :userid AND appid $insql",
+            ['userid' => $userid] + $inparams,
+        );
         foreach ($userdevices as $device) {
             if (core_text::strtolower($device->platform)) {
                 // Check if the device is known by airnotifier.
@@ -362,9 +384,16 @@ class message_airnotifier_manager {
         }
 
         // Check user devices from last month.
-        $recentdevicescount = $DB->count_records_select('user_devices', 'appid = ? AND timemodified > ?',
-            [$CFG->airnotifiermobileappname, time() - (WEEKSECS * 4)]);
-
+        $mobileappids = $this->get_mobile_app_ids($CFG->airnotifiermobileappname);
+        $recentdevicescount = 0;
+        if (!empty($mobileappids)) {
+            [$insql, $inparams] = $DB->get_in_or_equal($mobileappids);
+            $recentdevicescount = $DB->count_records_select(
+                'user_devices',
+                "appid $insql AND timemodified > ?",
+                [...$inparams, time() - (WEEKSECS * 4)],
+            );
+        }
         $summary = get_string('userdevices', 'message_airnotifier');
         if (!empty($recentdevicescount)) {
             $results[] = new core\check\result(core\check\result::OK, $summary, get_string('configured', 'message_airnotifier'));

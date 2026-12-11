@@ -33,7 +33,7 @@ $string['configairnotifierurl'] = 'The server URL to connect to for sending push
 $string['configairnotifierport'] = 'The port to use when connecting to the AirNotifier server.';
 $string['configairnotifieraccesskey'] = 'Get an access key by clicking \'Request access key\' below (registered sites only) or by creating an account on the <a href="https://apps.moodle.com">Moodle Apps Portal</a>.';
 $string['configairnotifierappname'] = 'The app name identifier in AirNotifier.';
-$string['configairnotifiermobileappname'] = 'The Mobile app unique identifier (usually something like com.moodle.moodlemobile).';
+$string['configairnotifiermobileappname'] = 'The Mobile app unique identifier (usually something like com.moodle.moodlemobile). A list of comma separated app unique identifiers can be applied.';
 $string['configured'] = 'Configured';
 $string['deletecheckdevicename'] = 'Delete your device: {$a->name}';
 $string['deletedevice'] = 'Delete the device. Note that an app can register the device again. If the device keeps reappearing, disable it.';
